@@ -1,0 +1,137 @@
+---
+title: "Macro-setores 32x32 e TilePalette u32: como cortei RAM e parei de simular mapa vazio"
+description: "Bastidores do meu servidor MMORPG em Rust: como deduplicar tiles numa paleta u32 derrubou a RAM da geometria em ~15x e os bugs que apareceram ao fazer setores vazios dormirem."
+pubDate: 2026-12-24
+tags: ["rust", "performance", "arquitetura", "memoria"]
+series:
+  name: "Servidor MMORPG em Rust"
+  order: 1
+faq:
+  - question: "Quanto de RAM a TilePalette u32 economizou na geometria estática?"
+    answer: "Cada setor 32x32 deixou de guardar um array fixo de Option de Tile com 1.024 posições e passou a guardar apenas 1.024 IDs u32 (4 KB por setor) apontando para uma paleta deduplicada no boot. A estimativa caiu de ~1,5–2,5 GB para ~100–150 MB."
+  - question: "Como lidar com portas abertas e itens dinâmicos sem clonar o mapa por instância?"
+    answer: "O mapa base fica somente leitura na paleta. Mudanças durante o jogo (portas, itens, magic fields) vão para um mapa separado de dynamic_deltas por dimensão, evitando que algo aberto no mundo principal apareça dentro de uma instância isolada."
+  - question: "O que acontece quando um setor 32x32 fica sem jogadores por perto?"
+    answer: "Se ficar fora da vizinhança 3x3 de todos os jogadores e estourar o timeout ocioso, o setor hiberna e descarrega suas criaturas (preservando NPCs, summons/familiars de jogadores e criaturas de raid)."
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+import TilePaletteDiagram from '../../components/TilePaletteDiagram.astro';
+
+Quando você sobe um mapa grande num servidor MMORPG em Rust, dois gastos aparecem rápido:
+
+1. **RAM jogada fora** repetindo o mesmo chão milhões de vezes.
+2. **CPU trabalhando à toa** simulando monstro e respawn onde não tem ninguém.
+
+Eu já dividia o mundo em setores de `32x32`, mas dois problemas estavam quietos ali dentro. Cada setor guardava `Box<[Option<Tile>; 1024]>` com a struct inteira duplicada (uns `1,5` a `2,5 GB` só de mapa). E na parte de acordar/dormir setores, havia alguns bugs chatos quando uma criatura andava de uma área para outra ou quando o respawn vencia numa área vazia.
+
+Abaixo está o que eu mudei para resolver os dois lados sem inventar moda.
+
+## 1. Uma paleta `u32` (4 KB por setor)
+
+Um mapa gigante tem milhões de tiles, mas a variedade real de chão, pedra e parede é pequena. Guardar a struct `Tile` inteira em cada posição era copiar a mesma coisa sem necessidade.
+
+A solução é bem direta: em vez de guardar o `Tile`, cada setor `32x32` (`1.024` posições) guarda só um número `u32` de 4 bytes.
+
+- `0` quer dizer posição vazia (`None`).
+- `1..=u32::MAX` aponta para `palette[id - 1]`.
+
+Começar os IDs em `1` resolve um detalhe sutil: dá para diferenciar uma coordenada simplesmente ausente (`None`) de um tile explícito de `Tile::void()`.
+
+<TilePaletteDiagram />
+
+```rust
+pub struct WorldSector {
+    pub tiles: Box<[u32; SECTOR_AREA]>, // 1024 * 4 bytes = 4 KB por setor
+}
+
+pub struct SpatialSectorGrid {
+    pub sectors: HashMap<(u16, u16, u8), WorldSector>,
+    palette: Vec<Tile>,
+    intern_map: Option<HashMap<Tile, u32>>,
+}
+
+impl SpatialSectorGrid {
+    pub fn get_tile(&self, x: u16, y: u16, z: u8) -> Option<&Tile> {
+        let palette_id = self
+            .sectors
+            .get(&(x >> 5, y >> 5, z))?
+            .get_palette_id(x, y);
+        if palette_id == 0 {
+            return None;
+        }
+        self.palette.get((palette_id - 1) as usize)
+    }
+
+    pub fn finalize_boot_palette(&mut self) {
+        self.intern_map = None;
+        self.palette.shrink_to_fit();
+        self.sectors.shrink_to_fit();
+    }
+}
+```
+
+Enquanto o servidor carrega o mapa no boot, o `intern_map` vai deduplicando cada `Tile` novo. Acabou o load, `finalize_boot_palette()` joga fora esse `HashMap` temporário e faz `shrink_to_fit()`. Só aí a geometria estática caiu de `~1,5–2,5 GB` para algo perto de `~100–150 MB`.
+
+```mermaid
+flowchart LR
+  A["(x, y, z)"] -->|"x >> 5, y >> 5"| B["WorldSector (32x32)"]
+  B -->|"Box<[u32; 1024]> (4 KB)"| C{"palette_id"}
+  C -->|"0"| D["None (ausente)"]
+  C -->|"1..N"| E["palette[id - 1] (imutável)"]
+  F["dimensão + (x, y, z)"] --> G["dynamic_deltas"]
+```
+
+## 2. De quebra, o mapa base virou somente leitura
+
+Compartilhar o mesmo `Tile` entre milhares de coordenadas deixa uma regra óbvia: ninguém pode alterar o grid base com o jogo rodando.
+
+Isso ajudou a pegar um bug real. Algumas ações no mundo aberto (abrir porta, mexer em item fixo) escreviam direto em `self.grid` na dimensão `0`. Como o servidor tem instâncias isoladas (dimensões virtuais) que herdam o mesmo mapa, uma mudança feita fora vazava para dentro das instâncias.
+
+Jogando tudo que muda em runtime para `dynamic_deltas` (indexado por dimensão + coordenada), o grid estático virou somente leitura de verdade. E você só paga RAM extra nos tiles que realmente mudaram.
+
+<Callout title="Trade-off que aceitei">
+  Depois de `finalize_boot_palette()`, o `intern_map` some da memória. Se algum `set_tile` raro rodar depois do boot, ele só dá append na `palette` sem tentar deduplicar de novo. Prefiro isso a segurar um `HashMap` gigante vivo na RAM o tempo todo.
+</Callout>
+
+## 3. Macro-setores `32x32`: fazer dormir foi fácil
+
+Na simulação, o `SpawnManager` usa a mesma grade `32x32`. Cada jogador mantém ativa uma área `3x3` ao redor dele. O que fica fora da área de todo mundo e estoura o timeout de ociosidade dorme e libera as criaturas.
+
+No papel é simples. Na prática, quatro bugs apareceram quando fui revisar tudo:
+
+- **Spawn vs. posição real:** o `SpawnManager` guardava o monstro pelo lugar onde nasceu, enquanto o mundo usava a posição atual depois que ele andou. Isso gerava tick de IA duplicado e até despawn na frente do jogador.
+- **Limpeza pela metade:** hibernar um setor precisava passar pelo mesmo caminho de remoção (`unlink_creature_from_world`), cancelar target, fechar portas e avisar o cliente (`CreatureDespawn`). E claro: NPC, summon/familiar de jogador e criatura de raid não podem dormir.
+- **Respawn em loop:** quando um setor estava dormindo, o timer vencido voltava para a fila com `+5s` sem parar, queimando CPU à toa.
+- **Bordas e varredura repetida:** `adjacent_3x3()` chegava a gerar chave negativa perto do zero e áreas já ativas estavam sendo varridas de novo.
+
+Arrumando `adjacent_3x3()` para devolver `SmallVec<[SectorKey; 9]>` (sem alocar no heap e ignorando bordas negativas) e pulando setores que já estavam populados, o loop ficou bem mais limpo.
+
+```rust
+pub fn adjacent_3x3(&self) -> SmallVec<[SectorKey; 9]> {
+    let mut res = SmallVec::new();
+    for dy in -1..=1 {
+        let ny = self.sy + dy;
+        if ny < 0 {
+            continue;
+        }
+        for dx in -1..=1 {
+            let nx = self.sx + dx;
+            if nx < 0 {
+                continue;
+            }
+            res.push(SectorKey {
+                dimension: self.dimension,
+                sx: nx,
+                sy: ny,
+            });
+        }
+    }
+    res
+}
+```
+
+## O que ficou desse ajuste
+
+Separar o que é estático do que muda durante o jogo e só simular monstros perto de jogadores resolveu memória e CPU sem precisar de uma arquitetura maluca. A paleta `u32` em si deu pouco trabalho; o tempo foi quase todo acertando os detalhes de borda entre hibernação, respawn, summons e teleporte.

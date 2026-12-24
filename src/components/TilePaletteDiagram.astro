@@ -1,0 +1,820 @@
+---
+interface Props {
+  caption?: string;
+}
+
+const {
+  caption = 'Alterne entre Antes e Depois para ver o mesmo trecho de 8 slots sendo carregado: sem paleta cada tile vira uma cópia nova; com paleta u32 os repetidos só guardam um número de 4 bytes.',
+} = Astro.props;
+---
+
+<figure class="tp-wrap" data-tp-root data-mode="after" aria-label="Animação Antes e Depois da TilePalette u32">
+  <div class="tp-card">
+    <div class="tp-toolbar">
+      <div class="tp-mode-switch" role="tablist" aria-label="Comparação Antes e Depois">
+        <button type="button" class="tp-mode-btn" data-tp-mode="before">Antes</button>
+        <button type="button" class="tp-mode-btn is-active" data-tp-mode="after">Depois</button>
+      </div>
+      <div class="tp-controls">
+        <button type="button" class="tp-btn" data-tp-toggle>Pausar</button>
+        <button type="button" class="tp-btn" data-tp-replay>Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="tp-live-badge">
+      <span class="tp-dot" aria-hidden="true"></span>
+      <span data-tp-step>Carregando mapa…</span>
+    </div>
+
+    <div class="tp-bars">
+      <div class="tp-bar-row">
+        <span class="tp-bar-lbl">Antes</span>
+        <div class="tp-bar-track">
+          <div class="tp-bar-fill tp-bar-before" data-tp-bar-before style="width: 0%;"></div>
+        </div>
+        <span class="tp-bar-num" data-tp-num-before>0 cópias</span>
+      </div>
+      <div class="tp-bar-row">
+        <span class="tp-bar-lbl tp-accent">Depois</span>
+        <div class="tp-bar-track">
+          <div class="tp-bar-fill tp-bar-after" data-tp-bar-after style="width: 0%;"></div>
+        </div>
+        <span class="tp-bar-num tp-accent" data-tp-num-after>0 cópias + 0B</span>
+      </div>
+    </div>
+
+    <!-- BEFORE VIEW: every tile duplicates a full struct -->
+    <svg
+      class="tp-svg tp-view-before"
+      viewBox="0 0 640 248"
+      width="100%"
+      role="img"
+      aria-label="No modelo antigo cada slot guarda uma cópia completa do Tile"
+    >
+      <text x="20" y="20" class="svg-muted" font-size="11">WorldSector — Box&lt;[Option&lt;Tile&gt;; 1024]&gt; (tudo inline, sem reuso)</text>
+
+      <!-- Placeholder slots -->
+      <rect x="20" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="92" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="164" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="236" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="308" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="380" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="452" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="524" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <text x="602" y="57" class="svg-muted" font-size="13">…</text>
+
+      <!-- Straight duplicate arrows down to 7 separate heap/struct copies -->
+      <g>
+        <path data-b-edge="0" d="M 48 70 L 48 152" class="svg-edge svg-edge-a" fill="none" stroke-width="1.8" />
+        <path data-b-edge="1" d="M 120 70 L 120 152" class="svg-edge svg-edge-a" fill="none" stroke-width="1.8" />
+        <path data-b-edge="2" d="M 192 70 L 192 152" class="svg-edge svg-edge-b" fill="none" stroke-width="1.8" />
+        <path data-b-edge="3" d="M 264 70 L 264 152" class="svg-edge svg-edge-a" fill="none" stroke-width="1.8" />
+        <path data-b-edge="4" d="M 336 70 L 336 96" class="svg-edge svg-edge-z" fill="none" stroke-width="1.5" stroke-dasharray="3 3" />
+        <path data-b-edge="5" d="M 408 70 L 408 152" class="svg-edge svg-edge-a" fill="none" stroke-width="1.8" />
+        <path data-b-edge="6" d="M 480 70 L 480 152" class="svg-edge svg-edge-c" fill="none" stroke-width="1.8" />
+        <path data-b-edge="7" d="M 552 70 L 552 152" class="svg-edge svg-edge-b" fill="none" stroke-width="1.8" />
+      </g>
+
+      <rect x="314" y="98" width="44" height="15" rx="3" fill="var(--surface)" />
+      <text data-b-none x="336" y="109" text-anchor="middle" class="svg-muted svg-fade" font-size="10">None</text>
+
+      <!-- Before slots -->
+      <g>
+        <g data-b-slot="0" class="svg-slot-g">
+          <rect x="20" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="48" y="56" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">Tile</text>
+        </g>
+        <g data-b-slot="1" class="svg-slot-g">
+          <rect x="92" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="120" y="56" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">Tile</text>
+        </g>
+        <g data-b-slot="2" class="svg-slot-g">
+          <rect x="164" y="34" width="56" height="36" rx="5" class="svg-slot-b" />
+          <text x="192" y="56" text-anchor="middle" class="svg-txt-b" font-size="11" font-weight="700">Tile</text>
+        </g>
+        <g data-b-slot="3" class="svg-slot-g">
+          <rect x="236" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="264" y="56" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">Tile</text>
+        </g>
+        <g data-b-slot="4" class="svg-slot-g">
+          <rect x="308" y="34" width="56" height="36" rx="5" class="svg-slot-z" />
+          <text x="336" y="56" text-anchor="middle" class="svg-muted" font-size="11" font-weight="700">None</text>
+        </g>
+        <g data-b-slot="5" class="svg-slot-g">
+          <rect x="380" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="408" y="56" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">Tile</text>
+        </g>
+        <g data-b-slot="6" class="svg-slot-g">
+          <rect x="452" y="34" width="56" height="36" rx="5" class="svg-slot-c" />
+          <text x="480" y="56" text-anchor="middle" class="svg-txt-c" font-size="11" font-weight="700">Tile</text>
+        </g>
+        <g data-b-slot="7" class="svg-slot-g">
+          <rect x="524" y="34" width="56" height="36" rx="5" class="svg-slot-b" />
+          <text x="552" y="56" text-anchor="middle" class="svg-txt-b" font-size="11" font-weight="700">Tile</text>
+        </g>
+      </g>
+
+      <rect x="16" y="128" width="388" height="19" rx="3" fill="var(--surface)" opacity="0.96" />
+      <text x="22" y="142" class="svg-muted" font-size="11">RAM: 7 cópias inteiras separadas (grama 4×, pedra 2×)</text>
+
+      <!-- Duplicate boxes row -->
+      <rect x="16" y="156" width="64" height="60" rx="5" class="svg-empty" />
+      <rect x="88" y="156" width="64" height="60" rx="5" class="svg-empty" />
+      <rect x="160" y="156" width="64" height="60" rx="5" class="svg-empty" />
+      <rect x="232" y="156" width="64" height="60" rx="5" class="svg-empty" />
+      <rect x="376" y="156" width="64" height="60" rx="5" class="svg-empty" />
+      <rect x="448" y="156" width="64" height="60" rx="5" class="svg-empty" />
+      <rect x="520" y="156" width="64" height="60" rx="5" class="svg-empty" />
+
+      <g data-b-copy="0" class="svg-pal-g">
+        <rect x="16" y="156" width="64" height="60" rx="5" class="svg-box-a" />
+        <text x="48" y="182" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">grama</text>
+        <text x="48" y="199" text-anchor="middle" class="svg-muted" font-size="9.5">cópia #1</text>
+      </g>
+      <g data-b-copy="1" class="svg-pal-g">
+        <rect x="88" y="156" width="64" height="60" rx="5" class="svg-box-a" />
+        <text x="120" y="182" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">grama</text>
+        <text x="120" y="199" text-anchor="middle" class="svg-muted" font-size="9.5">cópia #2</text>
+      </g>
+      <g data-b-copy="2" class="svg-pal-g">
+        <rect x="160" y="156" width="64" height="60" rx="5" class="svg-box-b" />
+        <text x="192" y="182" text-anchor="middle" class="svg-txt-b" font-size="11" font-weight="700">pedra</text>
+        <text x="192" y="199" text-anchor="middle" class="svg-muted" font-size="9.5">cópia #3</text>
+      </g>
+      <g data-b-copy="3" class="svg-pal-g">
+        <rect x="232" y="156" width="64" height="60" rx="5" class="svg-box-a" />
+        <text x="264" y="182" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">grama</text>
+        <text x="264" y="199" text-anchor="middle" class="svg-muted" font-size="9.5">cópia #4</text>
+      </g>
+      <g data-b-copy="5" class="svg-pal-g">
+        <rect x="376" y="156" width="64" height="60" rx="5" class="svg-box-a" />
+        <text x="408" y="182" text-anchor="middle" class="svg-txt-a" font-size="11" font-weight="700">grama</text>
+        <text x="408" y="199" text-anchor="middle" class="svg-muted" font-size="9.5">cópia #5</text>
+      </g>
+      <g data-b-copy="6" class="svg-pal-g">
+        <rect x="448" y="156" width="64" height="60" rx="5" class="svg-box-c" />
+        <text x="480" y="182" text-anchor="middle" class="svg-txt-c" font-size="11" font-weight="700">parede</text>
+        <text x="480" y="199" text-anchor="middle" class="svg-muted" font-size="9.5">cópia #6</text>
+      </g>
+      <g data-b-copy="7" class="svg-pal-g">
+        <rect x="520" y="156" width="64" height="60" rx="5" class="svg-box-b" />
+        <text x="552" y="182" text-anchor="middle" class="svg-txt-b" font-size="11" font-weight="700">pedra</text>
+        <text x="552" y="199" text-anchor="middle" class="svg-muted" font-size="9.5">cópia #7</text>
+      </g>
+
+      <text data-b-final x="320" y="238" text-anchor="middle" class="svg-muted svg-fade" font-size="10">
+        No mapa inteiro isso repetia o mesmo chão milhões de vezes (~1,5–2,5 GB só de geometria).
+      </text>
+    </svg>
+
+    <!-- AFTER VIEW: converging arrows to shared palette -->
+    <svg
+      class="tp-svg tp-view-after"
+      viewBox="0 0 640 248"
+      width="100%"
+      role="img"
+      aria-label="Com TilePalette u32, os slots repetidos apontam para a mesma cópia"
+    >
+      <text x="20" y="20" class="svg-muted" font-size="11">WorldSector — Box&lt;[u32; 1024]&gt; (só 4 bytes por slot)</text>
+
+      <!-- Placeholder slots -->
+      <rect x="20" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="92" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="164" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="236" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="308" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="380" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="452" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <rect x="524" y="34" width="56" height="36" rx="5" class="svg-empty" />
+      <text x="602" y="57" class="svg-muted" font-size="13">…</text>
+
+      <!-- Curved converging arrows -->
+      <g>
+        <path data-a-edge="0" d="M 48 70 C 48 118, 128 110, 128 154" class="svg-edge svg-edge-a" fill="none" stroke-width="1.9" />
+        <path data-a-edge="1" d="M 120 70 C 120 112, 128 114, 128 154" class="svg-edge svg-edge-a" fill="none" stroke-width="1.9" />
+        <path data-a-edge="2" d="M 192 70 C 192 122, 320 112, 320 154" class="svg-edge svg-edge-b" fill="none" stroke-width="1.9" />
+        <path data-a-edge="3" d="M 264 70 C 264 118, 134 112, 128 154" class="svg-edge svg-edge-a" fill="none" stroke-width="1.9" />
+        <path data-a-edge="4" d="M 336 70 L 336 96" class="svg-edge svg-edge-z" fill="none" stroke-width="1.5" stroke-dasharray="3 3" />
+        <path data-a-edge="5" d="M 408 70 C 408 130, 140 110, 128 154" class="svg-edge svg-edge-a" fill="none" stroke-width="1.9" />
+        <path data-a-edge="6" d="M 480 70 C 480 116, 512 112, 512 154" class="svg-edge svg-edge-c" fill="none" stroke-width="1.9" />
+        <path data-a-edge="7" d="M 552 70 C 552 128, 326 114, 320 154" class="svg-edge svg-edge-b" fill="none" stroke-width="1.9" />
+      </g>
+
+      <rect x="314" y="96" width="44" height="16" rx="3" fill="var(--surface)" opacity="0.96" />
+      <text data-a-none x="336" y="108" text-anchor="middle" class="svg-muted svg-fade" font-size="10">None</text>
+
+      <!-- Active slots -->
+      <g>
+        <g data-a-slot="0" class="svg-slot-g">
+          <rect x="20" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="48" y="57" text-anchor="middle" class="svg-txt-a" font-size="14" font-weight="700">1</text>
+        </g>
+        <g data-a-slot="1" class="svg-slot-g">
+          <rect x="92" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="120" y="57" text-anchor="middle" class="svg-txt-a" font-size="14" font-weight="700">1</text>
+        </g>
+        <g data-a-slot="2" class="svg-slot-g">
+          <rect x="164" y="34" width="56" height="36" rx="5" class="svg-slot-b" />
+          <text x="192" y="57" text-anchor="middle" class="svg-txt-b" font-size="14" font-weight="700">2</text>
+        </g>
+        <g data-a-slot="3" class="svg-slot-g">
+          <rect x="236" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="264" y="57" text-anchor="middle" class="svg-txt-a" font-size="14" font-weight="700">1</text>
+        </g>
+        <g data-a-slot="4" class="svg-slot-g">
+          <rect x="308" y="34" width="56" height="36" rx="5" class="svg-slot-z" />
+          <text x="336" y="57" text-anchor="middle" class="svg-muted" font-size="14" font-weight="700">0</text>
+        </g>
+        <g data-a-slot="5" class="svg-slot-g">
+          <rect x="380" y="34" width="56" height="36" rx="5" class="svg-slot-a" />
+          <text x="408" y="57" text-anchor="middle" class="svg-txt-a" font-size="14" font-weight="700">1</text>
+        </g>
+        <g data-a-slot="6" class="svg-slot-g">
+          <rect x="452" y="34" width="56" height="36" rx="5" class="svg-slot-c" />
+          <text x="480" y="57" text-anchor="middle" class="svg-txt-c" font-size="14" font-weight="700">3</text>
+        </g>
+        <g data-a-slot="7" class="svg-slot-g">
+          <rect x="524" y="34" width="56" height="36" rx="5" class="svg-slot-b" />
+          <text x="552" y="57" text-anchor="middle" class="svg-txt-b" font-size="14" font-weight="700">2</text>
+        </g>
+      </g>
+
+      <rect x="16" y="132" width="340" height="19" rx="3" fill="var(--surface)" opacity="0.96" />
+      <text x="22" y="146" class="svg-muted" font-size="11">palette: Vec&lt;Tile&gt; (1 cópia imutável por variante)</text>
+
+      <!-- Palette placeholder outlines -->
+      <rect x="44" y="158" width="168" height="58" rx="6" class="svg-empty" />
+      <rect x="236" y="158" width="168" height="58" rx="6" class="svg-empty" />
+      <rect x="428" y="158" width="168" height="58" rx="6" class="svg-empty" />
+
+      <g data-pal="1" class="svg-pal-g">
+        <circle cx="128" cy="154" r="3.5" class="svg-dot-a" />
+        <rect x="44" y="158" width="168" height="58" rx="6" class="svg-box-a" />
+        <text x="128" y="182" text-anchor="middle" class="svg-txt-a" font-size="12" font-weight="700">[1] Tile: grama</text>
+        <text data-pal-count="1" x="128" y="200" text-anchor="middle" class="svg-muted" font-size="10.5">0 slots apontando</text>
+      </g>
+
+      <g data-pal="2" class="svg-pal-g">
+        <circle cx="320" cy="154" r="3.5" class="svg-dot-b" />
+        <rect x="236" y="158" width="168" height="58" rx="6" class="svg-box-b" />
+        <text x="320" y="182" text-anchor="middle" class="svg-txt-b" font-size="12" font-weight="700">[2] Tile: pedra</text>
+        <text data-pal-count="2" x="320" y="200" text-anchor="middle" class="svg-muted" font-size="10.5">0 slots apontando</text>
+      </g>
+
+      <g data-pal="3" class="svg-pal-g">
+        <circle cx="512" cy="154" r="3.5" class="svg-dot-c" />
+        <rect x="428" y="158" width="168" height="58" rx="6" class="svg-box-c" />
+        <text x="512" y="182" text-anchor="middle" class="svg-txt-c" font-size="12" font-weight="700">[3] Tile: parede</text>
+        <text data-pal-count="3" x="512" y="200" text-anchor="middle" class="svg-muted" font-size="10.5">0 slots apontando</text>
+      </g>
+
+      <text data-a-final x="320" y="238" text-anchor="middle" class="svg-muted svg-fade" font-size="10">
+        No mapa inteiro caiu de ~1,5–2,5 GB para ~100–150 MB (e o intern_map sai da RAM após o boot).
+      </text>
+    </svg>
+  </div>
+
+  {caption && <figcaption class="tp-caption">{caption}</figcaption>}
+</figure>
+
+<script is:inline>
+  (() => {
+    const SEQUENCE = [
+      { idx: 0, id: 1, name: 'grama', isNew: true },
+      { idx: 1, id: 1, name: 'grama', isNew: false },
+      { idx: 2, id: 2, name: 'pedra', isNew: true },
+      { idx: 3, id: 1, name: 'grama', isNew: false },
+      { idx: 4, id: 0, name: 'None', isNew: false },
+      { idx: 5, id: 1, name: 'grama', isNew: false },
+      { idx: 6, id: 3, name: 'parede', isNew: true },
+      { idx: 7, id: 2, name: 'pedra', isNew: false },
+    ];
+
+    const prepEdges = (root, selector) =>
+      SEQUENCE.map((s) => {
+        const el = root.querySelector(`[${selector}="${s.idx}"]`);
+        if (el && el.getTotalLength) {
+          const len = el.getTotalLength();
+          el.style.strokeDasharray = `${len}`;
+          el.style.strokeDashoffset = `${len}`;
+          el.dataset.len = String(len);
+        }
+        return el;
+      });
+
+    document.querySelectorAll('[data-tp-root]').forEach((root) => {
+      if (root.dataset.tpInit) return;
+      root.dataset.tpInit = '1';
+
+      const stepEl = root.querySelector('[data-tp-step]');
+      const toggleBtn = root.querySelector('[data-tp-toggle]');
+      const replayBtn = root.querySelector('[data-tp-replay]');
+      const modeBtns = root.querySelectorAll('[data-tp-mode]');
+      const barBefore = root.querySelector('[data-tp-bar-before]');
+      const barAfter = root.querySelector('[data-tp-bar-after]');
+      const numBefore = root.querySelector('[data-tp-num-before]');
+      const numAfter = root.querySelector('[data-tp-num-after]');
+
+      const aSlots = SEQUENCE.map((s) => root.querySelector(`[data-a-slot="${s.idx}"]`));
+      const aEdges = prepEdges(root, 'data-a-edge');
+      const aNone = root.querySelector('[data-a-none]');
+      const aFinal = root.querySelector('[data-a-final]');
+      const pals = {
+        1: root.querySelector('[data-pal="1"]'),
+        2: root.querySelector('[data-pal="2"]'),
+        3: root.querySelector('[data-pal="3"]'),
+      };
+      const palCounts = {
+        1: root.querySelector('[data-pal-count="1"]'),
+        2: root.querySelector('[data-pal-count="2"]'),
+        3: root.querySelector('[data-pal-count="3"]'),
+      };
+
+      const bSlots = SEQUENCE.map((s) => root.querySelector(`[data-b-slot="${s.idx}"]`));
+      const bEdges = prepEdges(root, 'data-b-edge');
+      const bCopies = SEQUENCE.map((s) => root.querySelector(`[data-b-copy="${s.idx}"]`));
+      const bNone = root.querySelector('[data-b-none]');
+      const bFinal = root.querySelector('[data-b-final]');
+
+      const prefersReduced =
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let mode = root.dataset.mode || 'after';
+      let step = 0;
+      let timer = null;
+      let playing = !prefersReduced;
+      let counts = { 1: 0, 2: 0, 3: 0 };
+      let beforeCopies = 0;
+      let uniqueCopies = 0;
+
+      const clearTimer = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      };
+
+      const updateCounters = (text) => {
+        if (stepEl) stepEl.textContent = text;
+        const pctBefore = Math.min(100, (beforeCopies / 7) * 100);
+        const pctAfter = Math.min(48, uniqueCopies * 8 + step * 0.9);
+        if (barBefore) barBefore.style.width = `${pctBefore}%`;
+        if (barAfter) barAfter.style.width = `${pctAfter}%`;
+        if (numBefore) numBefore.textContent = `${beforeCopies} ${beforeCopies === 1 ? 'cópia' : 'cópias'}`;
+        if (numAfter) numAfter.textContent = `${uniqueCopies} ${uniqueCopies === 1 ? 'cópia' : 'cópias'} + ${step * 4}B`;
+      };
+
+      const resetEdges = (edges) => {
+        edges.forEach((e) => {
+          if (!e) return;
+          e.classList.remove('is-on');
+          if (e.dataset.len) e.style.strokeDashoffset = e.dataset.len;
+        });
+      };
+
+      const reset = () => {
+        clearTimer();
+        step = 0;
+        counts = { 1: 0, 2: 0, 3: 0 };
+        beforeCopies = 0;
+        uniqueCopies = 0;
+
+        aSlots.forEach((s) => s && s.classList.remove('is-on'));
+        bSlots.forEach((s) => s && s.classList.remove('is-on'));
+        bCopies.forEach((c) => c && c.classList.remove('is-on'));
+        resetEdges(aEdges);
+        resetEdges(bEdges);
+        Object.values(pals).forEach((p) => p && p.classList.remove('is-on', 'is-pulse'));
+        Object.values(palCounts).forEach((el) => {
+          if (el) el.textContent = '0 slots apontando';
+        });
+        [aNone, bNone, aFinal, bFinal].forEach((el) => el && el.classList.remove('is-on'));
+        root.classList.remove('is-done');
+        updateCounters(
+          mode === 'before'
+            ? 'Antes: carregando 0/8 slots…'
+            : 'Depois: carregando 0/8 slots…',
+        );
+      };
+
+      const applyStep = (item, instant) => {
+        const isBefore = mode === 'before';
+
+        // Update both views quietly so switching mid-animation feels snappy
+        if (aSlots[item.idx]) aSlots[item.idx].classList.add('is-on');
+        if (bSlots[item.idx]) bSlots[item.idx].classList.add('is-on');
+        if (aEdges[item.idx]) {
+          aEdges[item.idx].classList.add('is-on');
+          aEdges[item.idx].style.strokeDashoffset = '0';
+        }
+        if (bEdges[item.idx]) {
+          bEdges[item.idx].classList.add('is-on');
+          bEdges[item.idx].style.strokeDashoffset = '0';
+        }
+
+        if (item.id === 0) {
+          if (aNone) aNone.classList.add('is-on');
+          if (bNone) bNone.classList.add('is-on');
+          updateCounters(`Slot ${item.idx}: vazio (None), nada alocado`);
+          return;
+        }
+
+        beforeCopies += 1;
+        counts[item.id] += 1;
+        if (bCopies[item.idx]) bCopies[item.idx].classList.add('is-on');
+
+        const palEl = pals[item.id];
+        const countEl = palCounts[item.id];
+
+        if (item.isNew) {
+          uniqueCopies += 1;
+          if (palEl) palEl.classList.add('is-on');
+        } else if (palEl && !instant && !isBefore) {
+          palEl.classList.remove('is-pulse');
+          void palEl.getBoundingClientRect();
+          palEl.classList.add('is-pulse');
+        }
+
+        if (countEl) {
+          const n = counts[item.id];
+          countEl.textContent = `${n} ${n === 1 ? 'slot apontando' : 'slots apontando'}`;
+        }
+
+        if (isBefore) {
+          updateCounters(`Slot ${item.idx}: "${item.name}" duplicado (cópia #${beforeCopies})`);
+        } else {
+          updateCounters(
+            item.isNew
+              ? `Slot ${item.idx}: "${item.name}" novo → criou [${item.id}]`
+              : `Slot ${item.idx}: "${item.name}" repetido → apontou para [${item.id}]`,
+          );
+        }
+      };
+
+      const tick = () => {
+        if (!playing) return;
+        if (step >= SEQUENCE.length) {
+          if (aFinal) aFinal.classList.add('is-on');
+          if (bFinal) bFinal.classList.add('is-on');
+          root.classList.add('is-done');
+          if (stepEl) {
+            stepEl.textContent =
+              mode === 'before'
+                ? 'Antes: 7 cópias inteiras na RAM para 3 tipos de tile'
+                : 'Depois: só 3 cópias na paleta + 32B de IDs';
+          }
+          timer = setTimeout(() => {
+            if (!playing) return;
+            reset();
+            timer = setTimeout(tick, 420);
+          }, 3200);
+          return;
+        }
+        applyStep(SEQUENCE[step], false);
+        step += 1;
+        timer = setTimeout(tick, 780);
+      };
+
+      const finishInstant = () => {
+        reset();
+        SEQUENCE.forEach((item) => {
+          applyStep(item, true);
+          step += 1;
+        });
+        if (aFinal) aFinal.classList.add('is-on');
+        if (bFinal) bFinal.classList.add('is-on');
+        root.classList.add('is-done');
+        if (stepEl) {
+          stepEl.textContent =
+            mode === 'before'
+              ? 'Antes: 7 cópias inteiras na RAM para 3 tipos de tile'
+              : 'Depois: só 3 cópias na paleta + 32B de IDs';
+        }
+        if (toggleBtn) toggleBtn.textContent = 'Reproduzir';
+      };
+
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.tpMode;
+          if (nextMode === mode) return;
+          mode = nextMode;
+          root.dataset.mode = mode;
+          modeBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+          if (prefersReduced) {
+            finishInstant();
+          } else {
+            playing = true;
+            if (toggleBtn) toggleBtn.textContent = 'Pausar';
+            reset();
+            timer = setTimeout(tick, 220);
+          }
+        });
+      });
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          playing = !playing;
+          toggleBtn.textContent = playing ? 'Pausar' : 'Reproduzir';
+          if (playing) {
+            if (step >= SEQUENCE.length) reset();
+            tick();
+          } else {
+            clearTimer();
+          }
+        });
+      }
+
+      if (replayBtn) {
+        replayBtn.addEventListener('click', () => {
+          playing = true;
+          if (toggleBtn) toggleBtn.textContent = 'Pausar';
+          reset();
+          timer = setTimeout(tick, 220);
+        });
+      }
+
+      if (prefersReduced) {
+        finishInstant();
+        return;
+      }
+
+      reset();
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              io.disconnect();
+              if (playing) timer = setTimeout(tick, 320);
+            }
+          },
+          { threshold: 0.25 },
+        );
+        io.observe(root);
+      } else {
+        timer = setTimeout(tick, 320);
+      }
+    });
+  })();
+</script>
+
+<style>
+  .tp-wrap {
+    margin: 26px 0;
+  }
+
+  .tp-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .tp-mode-switch {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .tp-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.14s, color 0.14s;
+  }
+
+  .tp-mode-btn.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .tp-live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text);
+  }
+
+  .tp-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--accent);
+    animation: tp-blink 1.2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  .is-done .tp-dot {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  @keyframes tp-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .tp-controls {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .tp-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .tp-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tp-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tp-bar-row {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) 128px;
+    gap: 10px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+
+  .tp-bar-lbl {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .tp-bar-num {
+    text-align: right;
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp-accent {
+    color: var(--accent);
+  }
+
+  .tp-bar-track {
+    height: 15px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    padding: 2px;
+  }
+
+  .tp-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tp-bar-before {
+    background: color-mix(in srgb, var(--muted) 42%, transparent);
+  }
+
+  .tp-bar-after {
+    background: var(--accent);
+  }
+
+  .tp-svg {
+    display: block;
+    font-family: var(--mono);
+    overflow: visible;
+  }
+
+  /* Hide "Depois" bar while inspecting "Antes", reveal both in "Depois" */
+  [data-mode='before'] .tp-bar-row:nth-child(2) {
+    display: none;
+  }
+
+  /* Toggle SVG views cleanly */
+  .tp-view-before { display: none; }
+  [data-mode='before'] .tp-view-before { display: block; }
+  [data-mode='before'] .tp-view-after { display: none; }
+
+  .svg-empty {
+    fill: var(--bg);
+    stroke: var(--border);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+    opacity: 0.7;
+  }
+
+  .svg-slot-g,
+  .svg-pal-g {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: translateY(-6px) scale(0.92);
+    transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .svg-slot-g.is-on,
+  .svg-pal-g.is-on {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .svg-pal-g.is-pulse {
+    animation: tp-pulse 0.42s ease;
+  }
+
+  @keyframes tp-pulse {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  .svg-edge {
+    opacity: 0;
+    transition: stroke-dashoffset 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+  }
+
+  .svg-edge.is-on {
+    opacity: 0.92;
+  }
+
+  .svg-fade {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  .svg-fade.is-on {
+    opacity: 1;
+  }
+
+  .svg-muted { fill: var(--muted); }
+  .svg-slot-a, .svg-box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.25; }
+  .svg-txt-a { fill: var(--accent); }
+  .svg-edge-a { stroke: var(--accent); }
+  .svg-dot-a { fill: var(--accent); }
+
+  .svg-slot-b, .svg-box-b { fill: rgba(59, 130, 246, 0.14); stroke: #3b82f6; stroke-width: 1.25; }
+  .svg-txt-b { fill: #2563eb; }
+  .svg-edge-b { stroke: #3b82f6; }
+  .svg-dot-b { fill: #3b82f6; }
+  :global([data-theme='dark']) .svg-txt-b { fill: #93c5fd; }
+
+  .svg-slot-c, .svg-box-c { fill: rgba(16, 185, 129, 0.14); stroke: #10b981; stroke-width: 1.25; }
+  .svg-txt-c { fill: #059669; }
+  .svg-edge-c { stroke: #10b981; }
+  .svg-dot-c { fill: #10b981; }
+  :global([data-theme='dark']) .svg-txt-c { fill: #6ee7b7; }
+
+  .svg-slot-z { fill: var(--bg); stroke: var(--border); stroke-width: 1.25; stroke-dasharray: 4 3; }
+  .svg-edge-z { stroke: var(--muted); }
+
+  .tp-caption {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+    padding: 0 2px;
+  }
+
+  @media (max-width: 560px) {
+    .tp-bar-row {
+      grid-template-columns: 46px minmax(0, 1fr) 98px;
+      font-size: 10.5px;
+    }
+  }
+</style>

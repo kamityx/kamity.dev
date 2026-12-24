@@ -38,3 +38,14 @@ Mantenha blog, componentes Astro e vídeos **sempre** na mesma paleta (definida 
 - Escrever/revisar artigos MDX: [.agents/skills/blog-post/SKILL.md](.agents/skills/blog-post/SKILL.md)
 - Criar/editar vídeos Revideo: [.agents/skills/editorial-video/SKILL.md](.agents/skills/editorial-video/SKILL.md)
 - Destilar post para LinkedIn: [.agents/skills/linkedin-post/SKILL.md](.agents/skills/linkedin-post/SKILL.md)
+
+## Fontes de Pauta (somente leitura)
+
+Quando o pedido vier de um trabalho real do laboratório pessoal de servidor MMORPG em Rust (referido aqui como `slot-1`), consulte diretamente em modo somente leitura:
+
+- Repo local: `~/Projects/mitg/mitg.ot/slot-1` (`mitgdev/mitg.ot`)
+- Por PR: `gh pr view <num> --repo mitgdev/mitg.ot`
+- Por commit: `git -C ~/Projects/mitg/mitg.ot/slot-1 show <sha>`
+- Minerar últimos 7 dias: `git -C ~/Projects/mitg/mitg.ot/slot-1 log --since="7 days ago" --oneline --no-merges`
+
+Nunca faça alterações no repo de origem ao escrever artigos ou vídeos no `kamity.dev`.

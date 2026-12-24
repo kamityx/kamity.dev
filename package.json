@@ -8,6 +8,8 @@
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
+    "video:studio": "pnpm --dir videos dev",
+    "video:render": "pnpm --dir videos render",
     "astro": "astro"
   },
   "dependencies": {

@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+  puppeteer: true
+  '@ffmpeg-installer/darwin-arm64': true
+  '@ffprobe-installer/darwin-arm64': true
+  '@revideo/telemetry': false
